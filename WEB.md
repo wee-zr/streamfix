@@ -6,9 +6,11 @@ Tippe auf **Live hören**. Der Browser ruft den [Originalstream](https://stream-
 
 ## [Testseite für v4.1](https://wee-zr.github.io/streamfix/test/)
 
-Der Testplayer sammelt vor dem Start 3,2 Sekunden fertig gefilterten Ton. Läuft der Vorrat leer, steigt der Zielwert pro Aussetzer um 1,6 Sekunden auf maximal 6,4 Sekunden. Das kann den Start und das Umschalten verzögern. Die Hauptseite mit v3 bleibt unabhängig davon verfügbar.
+Im Modus **Schnell** sammelt der Player eine Sekunde abspielbaren Ton. Er blendet die ersten 60 ms sanft ein. Der Filter analysiert den Stream von Anfang an. Bis er das Störsignal erkennt, hörst du den Originalton. Die Startzeit umfasst auch den Verbindungsaufbau und den Vorlauf des Filters.
 
-**Wiedergabedaten** zeigt den aktuellen Tonvorrat und die Zahl der Pufferleerläufe seit dem Start. Die längste Datenpause misst die Wartezeit auf den nächsten Datenblock im Browser. Die Rechenzeit umfasst die MP3-Decodierung und den Filter pro Sekunde Ton. Diese Werte werden lokal berechnet.
+Bei einer Datenpause von mindestens 700 ms während des Füllens oder beim ersten Pufferleerlauf erhöht sich der Zielwert auf 3,2 Sekunden. Nach weiteren Aussetzern steigt er in Schritten von 1,6 Sekunden bis auf 6,4 Sekunden. Bei instabiler Verbindung kannst du vor dem Start unter **Wiedergabedaten → Beim Start → Stabil** direkt mit 3,2 Sekunden beginnen. Die v3-Hauptseite bleibt unverändert.
+
+**Wiedergabedaten** zeigt die Zeit vom Tippen bis zum ersten geplanten Audioblock, den aktuellen Tonvorrat und die Zahl der Pufferleerläufe seit dem Start. Die längste Datenpause misst die Wartezeit auf den nächsten Datenblock im Browser. Die Rechenzeit umfasst die MP3-Decodierung und den Filter pro Sekunde Ton. Diese Werte werden lokal berechnet.
 
 ## Beim Hören
 

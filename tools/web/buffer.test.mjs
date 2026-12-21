@@ -2,28 +2,70 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PlaybackBuffer } from '../../web/test/buffer.js';
 
-function setup() {
+function setup(stable = false) {
   const starts = [];
+  const buffers = [];
   const clock = {
     currentTime: 0,
     createBuffer(channels, n, rate) {
-      return {duration:n/rate, getChannelData: () => new Float32Array(n)};
+      const data = Array.from({length:channels}, () => new Float32Array(n));
+      buffers.push(data);
+      return {duration:n/rate, getChannelData: ch => data[ch]};
     },
     createBufferSource() {
       return {connect() {}, start(at) {starts.push(at);}};
     }
   };
-  const queue = new PlaybackBuffer(clock, {});
+  const queue = new PlaybackBuffer(clock, {}, stable);
   const push = (count, enabled = true) => {
     for (let i=0; i<count; i++) {
       queue.push({audio:new Float32Array(2*7680), enabled, active:enabled});
     }
   };
-  return {clock,queue,starts,push};
+  return {clock,queue,starts,push,buffers};
 }
 
-test('wait for actual filtered frames and play in order across a 2.4 s gap', () => {
+test('quick start at one second, no repeated audio or gain steps between packets', () => {
+  const {queue,starts,buffers} = setup();
+  for (const n of [1152,1152,45695,1]) {
+    assert.equal(starts.length,0);
+    queue.push({audio:new Float32Array(n*2).fill(1), enabled:true, active:false});
+  }
+  assert.equal(starts.length,4);
+  assert.ok(Math.abs(queue.end-starts[0]-1)<1e-10);
+  const left = buffers.flatMap(b => Array.from(b[0]));
+  assert.equal(left[0],0);
+  assert.equal(left[1440],0.5);
+  assert.ok(left.every((x,i) => i===0 || x>=left[i-1]));
+  assert.ok(left.slice(2880).every(x=>x===1));
+  for (const b of buffers) assert.deepEqual(b[0],b[1]);
+});
+
+test('an early slow delivery selects the longer reserve before playing', () => {
+  const {queue,starts,push} = setup();
+  push(2);
+  queue.push({audio:new Float32Array(2*7680),wait:800});
+  push(16);
+  assert.equal(starts.length,0);
+  push(1);
+  assert.equal(starts.length,20);
+  assert.equal(queue.underruns,0);
+});
+
+test('first quick start underrun returns to the stable reserve', () => {
   const {clock,queue,starts,push} = setup();
+  push(7);
+  clock.currentTime = 3;
+  push(19);
+  assert.equal(queue.target,3.2);
+  assert.equal(starts.length,7);
+  push(1);
+  assert.equal(starts.length,27);
+  assert.equal(queue.underruns,1);
+});
+
+test('stable mode waits for actual filtered frames and plays in order across a 2.4 s gap', () => {
+  const {clock,queue,starts,push} = setup(true);
   push(2);
   clock.currentTime = 3;
   push(17);
@@ -41,7 +83,7 @@ test('wait for actual filtered frames and play in order across a 2.4 s gap', () 
 });
 
 test('one starvation increases prefill once and restarts only after refill', () => {
-  const {clock,queue,starts,push} = setup();
+  const {clock,queue,starts,push} = setup(true);
   push(20);
   clock.currentTime = 4;
   assert.equal(queue.current(),null);

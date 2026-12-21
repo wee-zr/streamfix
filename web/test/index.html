@@ -12,8 +12,11 @@
     dl { margin: 6px 0; display: grid; grid-template-columns: 1fr auto; gap: 5px }
     dd { margin: 0; font-variant-numeric: tabular-nums; color: var(--gold); text-align: right }
     details p { margin: 10px 0 }
+    .start { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 6px 0 14px }
+    .start label { font-size: inherit; font-weight: 500 }
+    select { background: #2d2920; color: var(--gold); padding: 8px; border: 1px solid #706653; border-radius: 10px; min-height: 44px; font-size: 16px }
   </style>
-  <script type="module" src="player.js"></script>
+  <script type="module" src="player.js?start=2"></script>
 </head>
 <body>
   <main>
@@ -42,14 +45,22 @@
     </section>
     <details>
       <summary>Wiedergabedaten</summary>
+      <div class="start">
+        <label for="prefill">Beim Start</label>
+        <select id="prefill">
+          <option value="auto">Schnell · 1 s</option>
+          <option value="stable">Stabil · 3,2 s</option>
+        </select>
+      </div>
       <dl>
+        <dt>Startzeit</dt><dd id="delay">–</dd>
         <dt>Tonvorrat</dt><dd id="reserve">–</dd>
         <dt>Startpuffer</dt><dd id="target">–</dd>
         <dt>Aussetzer</dt><dd id="gaps">0</dd>
         <dt>Längste Datenpause</dt><dd id="wait">–</dd>
         <dt>Rechenzeit pro Sekunde Ton</dt><dd id="cost">–</dd>
       </dl>
-      <p>Die Werte bleiben auf deinem Gerät. Ab 1.000 ms Rechenzeit pro Sekunde kommt der Player nicht mehr mit.</p>
+      <p>Bei Aussetzern erhöht sich der Puffer automatisch. Du kannst den Startmodus vor der Wiedergabe ändern. Alle Messwerte bleiben auf deinem Gerät.</p>
     </details>
     <a href="../">← Zum Player mit v3</a><br>
     <a href="https://stream-master.studio-link.de/metaebene.mp3" rel="noreferrer">Originalstream öffnen ↗</a>

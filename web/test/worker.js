@@ -5,13 +5,19 @@ const url = 'https://stream-master.studio-link.de/metaebene.mp3';
 let enabled = true;
 let started = false;
 
-async function listen() {
+async function loadDecoder() {
   const wasm = await fetch('../decoder.wasm');
   if (!wasm.ok) throw Error('decoder');
   const { instance } = await WebAssembly.instantiate(await wasm.arrayBuffer());
-  const decoder = new Decoder(instance);
+  return new Decoder(instance);
+}
+
+async function listen() {
+  const [decoder, response] = await Promise.all([
+    loadDecoder(),
+    fetch(url, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }),
+  ]);
   const filter = new Filter();
-  const response = await fetch(url, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!response.ok || !response.body) throw Error('offline');
   const reader = response.body.getReader();
   let elapsed = 0, frames = 0, wait = 0;
@@ -24,7 +30,7 @@ async function listen() {
     decoder.push(value, pcm => {
       frames += pcm.length / 2;
       const audio = filter.push(pcm, enabled);
-      if (audio.length) self.postMessage({ audio, enabled, active: filter.active }, [audio.buffer]);
+      if (audio.length) self.postMessage({ audio, enabled, active: filter.active, wait }, [audio.buffer]);
     });
     elapsed += performance.now()-received;
     if (frames >= 48000) {

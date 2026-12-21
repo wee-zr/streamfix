@@ -1,7 +1,8 @@
-import { PlaybackBuffer } from './buffer.js';
+import { PlaybackBuffer } from './buffer.js?start=2';
 
 const play = document.querySelector('#play');
 const toggle = document.querySelector('#filter');
+const prefill = document.querySelector('#prefill');
 const state = document.querySelector('#state');
 const canvas = document.querySelector('canvas');
 const pen = canvas.getContext('2d');
@@ -9,7 +10,8 @@ const ink = getComputedStyle(canvas).getPropertyValue('--ink').trim();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let context, worker, analyser, watchdog, retry, queue, monitor;
 let longestWait = 0, cost = null, received = false;
-const stats = Object.fromEntries(['reserve','target','gaps','wait','cost'].map(id =>
+let tappedAt, firstStart;
+const stats = Object.fromEntries(['delay','reserve','target','gaps','wait','cost'].map(id =>
   [id,document.getElementById(id)]));
 const seconds = n => n.toFixed(1).replace('.',',') + ' s';
 let animation, lastDraw = 0;
@@ -75,6 +77,7 @@ function stop(message = 'Bereit') {
   context = analyser = null;
   clearInterval(monitor);
   queue = null;
+  prefill.disabled = false;
   play.removeAttribute('data-playing');
   play.textContent = 'Live hören';
   status(message);
@@ -90,6 +93,7 @@ function reconnect() {
 function update() {
   if (!queue || !worker || context.state !== 'running') return;
   const block = queue.current();
+  stats.delay.textContent = firstStart == null ? '–' : seconds(firstStart);
   stats.reserve.textContent = seconds(queue.seconds);
   stats.target.textContent = seconds(queue.target);
   stats.gaps.textContent = String(queue.underruns);
@@ -106,7 +110,7 @@ function update() {
 function connect() {
   received = false;
   status('Verbinde …');
-  const current = new Worker('./worker.js', { type: 'module' });
+  const current = new Worker('./worker.js?start=2', { type: 'module' });
   worker = current;
   watchdog = setTimeout(reconnect, 12000);
   current.onerror = () => {
@@ -128,16 +132,22 @@ function connect() {
     if (queue.seconds > 12) return stop('Bitte neu starten.');
     received = true;
     queue.push(data);
+    if (firstStart == null && queue.end) {
+      firstStart = (performance.now()-tappedAt)/1000 + queue.timeline[0].start-context.currentTime;
+    }
   };
   current.postMessage(toggle.checked);
 }
 
 play.onclick = async () => {
   if (context) return stop();
+  tappedAt = performance.now();
+  firstStart = null;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   try {
     const audio = new AudioContext();
     context = audio;
+    prefill.disabled = true;
     analyser = audio.createAnalyser();
     analyser.fftSize = waveform.length;
     analyser.connect(audio.destination);
@@ -149,7 +159,7 @@ play.onclick = async () => {
     };
     await audio.resume();
     if (audio !== context) return;
-    queue = new PlaybackBuffer(audio, analyser);
+    queue = new PlaybackBuffer(audio, analyser, prefill.value === 'stable');
     longestWait = 0;
     cost = null;
     monitor = setInterval(update, 150);
