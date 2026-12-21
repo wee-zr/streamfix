@@ -4,6 +4,8 @@ streamfix ist ein unabhängiger Player für den **Freak-Show-Livestream der Meta
 
 **[streamfix 3.0.1 herunterladen (ZIP)](https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1.zip)** · [Alle Downloads und Prüfsummen](https://github.com/wee-zr/streamfix/releases/tag/v3.0.1)
 
+Du hast streamfix schon installiert? [Zur Update-Anleitung](#update)
+
 ## Schnellstart auf dem Mac
 
 1. Installiere [Python 3.10 oder neuer](https://www.python.org/downloads/macos/), falls noch nicht vorhanden.
@@ -46,6 +48,45 @@ py -m venv .venv
 ```
 
 Getestet auf macOS mit Apple Silicon. Unter Linux kann zusätzlich PortAudio nötig sein, unter Debian und Ubuntu etwa das Paket `libportaudio2`. Die Tests für den Terminalabbruch nutzen ein POSIX-Terminal.
+
+## Update
+
+Beende den laufenden Player mit **Ctrl+C**. Wähle dann den Weg, den du bei der ersten Installation verwendet hast.
+
+### ZIP und Start.command auf dem Mac
+
+1. [streamfix 3.0.1 herunterladen](https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1.zip) und in einen **neuen Ordner** entpacken. Die bisherige Version bleibt dabei erhalten.
+2. Öffne `Start.command` **im neuen Ordner**. Beim ersten Start werden die benötigten Pakete dort eingerichtet. Verwende künftig diesen Starter und aktualisiere gegebenenfalls deinen Finder-Alias.
+3. Zum Prüfen öffne das Terminal im neuen Ordner und führe `sh Start.command --version` aus. Die Ausgabe sollte `streamfix 3.0.1` lauten.
+
+Falls du Aufnahmen im alten Ordner gespeichert hast, sichere sie vor dem Löschen des Ordners.
+
+### pipx
+
+Ersetze das bisherige Paket mit dem neuen Wheel und prüfe die Version.
+
+```sh
+pipx install --force https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1-py3-none-any.whl
+streamfix --version
+```
+
+### Eigene Python-Umgebung
+
+Führe diese Befehle im Ordner deiner bisherigen Installation aus. Unter macOS oder Linux geht das so.
+
+```sh
+.venv/bin/python -m pip install --upgrade https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1-py3-none-any.whl
+.venv/bin/streamfix --version
+```
+
+Unter Windows in PowerShell
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --upgrade https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1-py3-none-any.whl
+.\.venv\Scripts\streamfix.exe --version
+```
+
+Starte anschließend den aktualisierten Terminalbefehl. Für den automatischen Wechsel zwischen AirPods und Lautsprechern auf dem Mac lass `--device` weg.
 
 ## Hören und aufnehmen
 
