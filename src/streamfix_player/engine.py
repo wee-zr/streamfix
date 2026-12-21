@@ -116,6 +116,35 @@ class RestoreProcessor(SpliceProcessor):
         return self.sp.n_gap + self.sp.n_repeat
 
 
+class CycleProcessor(RestoreProcessor):
+    """Fixed-duration speech filter with a short acquisition buffer."""
+
+    def __init__(self, *, refine=True):
+        self.refine = refine
+        super().__init__()
+
+    def reset(self):
+        from .cycles import Cycles
+
+        self.tracker = LiveTracker(SR)
+        self.sp = Cycles(refine=self.refine)
+        self.status = (0, 0.0, False)
+
+    def push(self, x):
+        self.tracker.feed(x.mean(axis=1).astype(np.float64))
+        phase, conf = self.tracker.phase()
+        active = self.enabled and self.tracker.running and conf > MIN_CONF
+        y = self.sp.push(x, phase, active, searching=self.enabled and not active)
+        self.status = (phase, conf, self.sp.synced)
+        return y.astype(np.float32)
+
+    def finish(self):
+        phase = self.sp.phase
+        return self.sp.push(
+            np.empty((0, 2)), phase, self.enabled and phase is not None, final=True
+        ).astype(np.float32)
+
+
 class Player:
     def __init__(self, device):
         self.q = np.zeros((0, 2), np.float32)

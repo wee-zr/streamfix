@@ -1,10 +1,10 @@
 :root {
   color-scheme: dark;
   font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #f3f5ef;
-  background: #111514;
-  --lime: #d3fa82;
-  --ink: #17211b;
+  color: #fff9e9;
+  background: #171510;
+  --gold: #f6e1b3;
+  --ink: #262013;
 }
 * { box-sizing: border-box }
 body {
@@ -17,16 +17,20 @@ body {
 }
 main { width: min(100%, 410px) }
 header { display: flex; align-items: center; gap: 9px; font-size: 24px; font-weight: 750; letter-spacing: -1px; margin-bottom: 25px }
-header svg { color: var(--lime) }
-section { border-radius: 26px; overflow: hidden; background: #212725; box-shadow: 0 16px 40px #0002 }
-.art { padding: 24px 24px 0; background: var(--lime); color: var(--ink) }
+header svg { color: var(--gold) }
+section { border-radius: 26px; overflow: hidden; background: #2d2920; box-shadow: 0 16px 40px #0002 }
+.art {
+  padding: 24px 24px 0;
+  color: var(--ink);
+  background: radial-gradient(ellipse 120% 140% at 4% 92%, #fefccc, var(--gold) 58%, #d1bb86);
+}
 .tag { display: flex; justify-content: space-between; font: bold 12px/1.4 ui-monospace, monospace; text-transform: uppercase; letter-spacing: 1.3px }
-h1 { margin: 14px 0 2px; font-size: clamp(36px, 13vw, 58px); line-height: 1.1; letter-spacing: -.06em; font-weight: 800 }
+h1 { margin: 14px 0 2px; font-size: clamp(36px, 13vw, 58px); line-height: 1.1; letter-spacing: -.045em; word-spacing: .06em; font-weight: 800 }
 canvas { display: block; width: calc(100% + 48px); margin-left: -24px; height: clamp(86px, 16vh, 142px) }
 .controls { padding: 22px 22px 24px }
 button, input, label { cursor: pointer; touch-action: manipulation }
 button {
-  background: #f3f5ef;
+  background: #fff9e9;
   color: var(--ink);
   border: none;
   border-radius: 50px;
@@ -42,17 +46,17 @@ button {
 }
 button::before { content: ""; border: 9px solid transparent; border-right: 0; border-left: 14px solid }
 button[data-playing]::before { border: 0; width: 15px; height: 15px; border-radius: 3px; background: currentColor }
-button:active { background: var(--lime) }
+button:active { background: var(--gold) }
 button:disabled { opacity: .55 }
 .mode { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 22px 3px 0 }
 label { font-size: 18px; font-weight: 600 }
-#state, p, a { color: #b6c1bc; font-size: 15px }
+#state, p, a { color: #c9bfab; font-size: 15px }
 #state { margin-top: 2px; overflow-wrap: anywhere }
-#state[data-active] { color: var(--lime) }
+#state[data-active] { color: var(--gold) }
 input {
   -webkit-appearance: none;
   appearance: none;
-  background: #515c57;
+  background: #706653;
   border: 0;
   border-radius: 32px;
   margin: 0;
@@ -62,8 +66,8 @@ input {
   padding: 4px;
 }
 input::after { content: ""; display: block; width: 26px; height: 26px; border-radius: 100%; background: white }
-input:checked { background: var(--lime) }
+input:checked { background: var(--gold) }
 input:checked::after { transform: translateX(22px); background: var(--ink) }
 p { margin: 22px 4px 12px }
-a { display: inline-block; padding: 6px 4px; text-underline-offset: 4px; color: #e2e8e4 }
-:focus-visible { outline: 3px solid #faad80; outline-offset: 4px }
+a { display: inline-block; padding: 6px 4px; text-underline-offset: 4px; color: #ede2c9 }
+:focus-visible { outline: 3px solid #ffce67; outline-offset: 4px }

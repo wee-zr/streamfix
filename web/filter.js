@@ -1,10 +1,11 @@
-// Port of LiveTracker and Restorer v3. Positions count stereo frames at 48 kHz.
+// Port of LiveTracker and Cycles v4.1. Positions count stereo frames at 48 kHz.
 // Work on the original timeline, before Web Audio resamples for the speakers.
+import { bridge, repairJump, fir, highpass } from './bridge.js';
+import { reduceRinging } from './spectrum.js';
+
 const PERIOD = 960;
-const WIDTH = 96;
-const ORDER = 36;
+const COUNT = 8, HALF = PERIOD/2, SPAN = COUNT*PERIOD, LOOK = 432, EDGE = 7;
 const array = n => new Float64Array(n);
-const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const fade = (i, n) => 0.5 - 0.5 * Math.cos(Math.PI * (i + 0.5) / n);
 const grid = x => ((x % PERIOD) + PERIOD) % PERIOD;
 const B = [0.3468218078469381, -1.3872872313877525, 2.080930847081629,
@@ -91,139 +92,122 @@ class Tracker {
   }
 }
 
-// Levinson recursion for a symmetric positive definite Toeplitz system.
-function solve(column, rhs) {
-  const n = rhs.length;
-  const x = array(n), a = array(n), prev = array(n);
-  let error = column[0];
-  x[0] = rhs[0] / error;
-  for (let k = 1; k < n; k++) {
-    let residual = rhs[k], reflection = column[k];
-    for (let j = 1; j <= k; j++) {
-      residual -= column[j] * x[k-j];
-      if (j < k) reflection -= column[k-j] * a[j];
+const detail = highpass(1700), ringing = highpass(3800);
+const damp = array(436).map((_, i) => {
+  const distance = Math.abs(i-217.5)-0.5;
+  return 0.105 * Math.sin(Math.max(0, Math.min(1, (distance-32)/16))*Math.PI/2)**2
+    * Math.exp(-Math.max(distance-48, 0)/85);
+});
+
+// Compare both copies away from the seam. Derivatives and fine detail
+// disambiguate actual repetitions from vowels of similar pitch.
+function evidence(m, start) {
+  let dot = 0, power = 0, slope = 0, delta = 0, fine = 0, energy = 0;
+  for (let i = start+80; i < start+440; i++) {
+    const a = m[i], b = m[i+448];
+    const u = fir(m, i-23, 1, detail), v = fir(m, i+448-23, 1, detail);
+    dot += a*b;
+    power += a*a+b*b;
+    fine += u*v;
+    energy += u*u+v*v;
+    if (i > start+80) {
+      const da = a-m[i-1], db = b-m[i+447];
+      slope += da*db;
+      delta += da*da+db*db;
     }
-    a[k] = reflection / error;
-    prev.set(a);
-    for (let j = 1; j < k; j++) a[j] -= a[k] * prev[k-j];
-    error *= 1 - a[k] * a[k];
-    x[k] = residual / error;
-    for (let j = 0; j < k; j++) x[j] -= a[k-j] * x[k];
   }
-  return x;
+  return 0.56*dot/(power+1e-12) + 0.56*slope/(delta+1e-12) + 0.88*fine/(energy+1e-12);
 }
 
-function correlate(data, out, order) {
-  for (let lag = 0; lag <= order; lag++) {
-    let sum = 0;
-    for (let i = lag; i < data.length; i++) sum += data[i] * data[i-lag];
-    out[lag] += sum;
+function jump(pcm, start) {
+  let sum = 0, center = 0;
+  for (let i = 350; i < 609; i++) {
+    const t = 2*(start+i);
+    const diff = (pcm[t+2]-pcm[t])**2 + (pcm[t+3]-pcm[t+1])**2;
+    sum += diff;
+    if (i === 479) center = diff;
   }
+  return center/2 > 9*sum/(259*2)+1e-10;
 }
 
-function lpc(pcm, mono, pre, post) {
-  const r = array(ORDER + 1), window = array(360);
-  for (const start of [pre - 360, post]) {
-    for (let i = 0; i < 360; i++) window[i] = mono[start+i] * (0.5 - 0.5*Math.cos(2*Math.PI*i/359));
-    correlate(window, r, ORDER);
+function findStart(pcm, m, start) {
+  let real = 0, imag = 0, total = 0, count = 0, jumps = 0;
+  for (let i = 0; i < 4*COUNT; i++) {
+    const p = start+i*PERIOD;
+    if (jump(pcm, p)) jumps++;
+    const strength = Math.max(evidence(m,p)-0.48, 0)**2;
+    if (!strength) continue;
+    count++;
+    real += strength*Math.cos(2*Math.PI*i/COUNT);
+    imag += strength*Math.sin(2*Math.PI*i/COUNT);
+    total += strength;
   }
-  r[0] = r[0] * 1.0001 + 1e-12;
-  const a = array(ORDER + 1);
-  a[0] = 1;
-  a.set(solve(r, r.subarray(1)).map(x => -x), 1);
-  const kernel = array(WIDTH);
-  correlate(a, kernel, ORDER);
-  return [0, 1].map(ch => {
-    const rhs = array(WIDTH);
-    for (let i = 0; i < ORDER; i++) {
-      for (let j = i + 1; j <= ORDER; j++) {
-        rhs[i] -= pcm[(pre+i-j)*2+ch] * kernel[j];
-        rhs[WIDTH-1-i] -= pcm[(post+j-i-1)*2+ch] * kernel[j];
-      }
-    }
-    return solve(kernel, rhs);
-  });
+  if (jumps < 3 || count < 2 || Math.hypot(real,imag) < Math.max(0.01,0.24*total)) return null;
+  const pos = Math.atan2(imag,real)*COUNT/(2*Math.PI)-(COUNT-1)/2;
+  // Match numpy.rint at half-way positions.
+  const nearest = Math.round(pos);
+  return ((nearest-pos === 0.5 && nearest%2 ? nearest-1 : nearest)+COUNT)%COUNT;
 }
 
-// Score candidates against both shoulders of the missing interval.
-function search(m, pre, post, start, end) {
-  let score = -Infinity, pos = 0;
-  for (let k = start + WIDTH; k <= end - 2*WIDTH; k++) {
-    let dot = 0, power = 0;
-    for (let i = 0; i < WIDTH; i++) {
-      const a = m[k-WIDTH+i], b = m[k+WIDTH+i];
-      const u = m[pre-WIDTH+i], v = m[post+i];
-      dot += a*u + b*v;
-      power += a*a + b*b + u*u + v*v;
-    }
-    const s = 2*dot / (power + 1e-14);
-    if (s > score) { score = s; pos = k; }
-  }
-  return {score, pos};
-}
-
-// Equivalent to scipy.signal.firwin(49, 2100, fs=48000, pass_zero=False).
-const high = array(49);
-let gain = 0;
-for (let i = 0; i < 49; i++) {
-  const x = (i-24)*Math.PI;
-  high[i] = (i === 24 ? 1 - 4200/48000 : -Math.sin(x*4200/48000)/x)
-    * (0.54 - 0.46*Math.cos(2*Math.PI*i/48));
-  gain += (i % 2 ? -1 : 1) * high[i];
-}
-for (let i = 0; i < 49; i++) high[i] /= gain;
-
-function peakLevel(pcm, start, end) {
-  let max = 0;
-  for (let i = start*2; i < end*2; i++) max = Math.max(max, Math.abs(pcm[i]));
-  return max;
-}
-
-function bridge(pcm, m, c, out, dest) {
-  const pre = c-16, post = c+16;
-  const max = Math.max(peakLevel(pcm, pre-128, pre), peakLevel(pcm, post, post+128));
-  if (max < 1e-6) return;
-  const limit = Math.min(1, 1.6*max);
-  const left = search(m, pre, post, c-896, pre);
-  const right = search(m, pre, post, post, c+896);
-  const mix = 1 / (1 + Math.exp(12 * (right.score - left.score)));
-  const weight = clamp((Math.max(left.score, right.score) - 0.78) / 0.2, 0, 1);
-  const ar = lpc(pcm, m, pre, post);
-  for (let i = 0; i < WIDTH; i++) {
-    const taper = Math.sin(Math.PI/2 * Math.min(1, i/18, (WIDTH-1-i)/18)) ** 0.65;
-    const w = weight*taper*taper;
-    const angle = fade(i, WIDTH)*Math.PI/2;
+function mix(pcm, a, b, n) {
+  const out = array(n*2);
+  for (let i = 0; i < n; i++) {
+    const w = fade(i,n);
     for (let ch = 0; ch < 2; ch++) {
-      const patch = pcm[(left.pos+i)*2+ch]*mix + pcm[(right.pos+i)*2+ch]*(1-mix);
-      let h1 = 0, h2 = 0;
-      for (let j = 0; j < high.length; j++) {
-        h1 += high[j] * pcm[(pre-160+i+j)*2+ch];
-        h2 += high[j] * pcm[(post+16+i+j)*2+ch];
-      }
-      const fill = ar[ch][i]*(1-w) + patch*w +
-        1.04*(1-weight)*taper*(Math.cos(angle)*h1 + Math.sin(angle)*h2);
-      out[(dest+i)*2+ch] = Number.isFinite(fill) ? clamp(fill, -limit, limit) : 0;
+      out[2*i+ch] = pcm[2*(a+i)+ch]*(1-w) + pcm[2*(b+i)+ch]*w;
     }
   }
+  return out;
 }
 
-function similarity(m, a, b, n, slope = false) {
-  let dot = 0, power = 0;
-  for (let i = slope ? 1 : 0; i < n; i++) {
-    const x = m[a+i] - (slope ? m[a+i-1] : 0);
-    const y = m[b+i] - (slope ? m[b+i-1] : 0);
-    dot += x*y;
-    power += x*x + y*y;
+function render(pcm, m, start, best) {
+  // 7 gaps of +64 and one overlap of -448 leave the duration unchanged.
+  // With no reliable overlap we try all eight gaps, then a quiet join.
+  const out = array((SPAN + (best === COUNT ? 512 : 0))*2);
+  let cursor = start, written = 0;
+  const centers = [];
+  function append(values) {
+    out.set(values, written*2);
+    written += values.length/2;
   }
-  return 2*dot / (power + 1e-14);
+  for (let k = 0; k < COUNT; k++) {
+    const pos = start+HALF+k*PERIOD;
+    const edge = k === best ? 352 : EDGE;
+    append(pcm.subarray(2*cursor, 2*(pos-edge)));
+    if (k === best) append(mix(pcm, pos-352, pos+96, 256));
+    else {
+      centers.push([written+39, pos]);
+      append(bridge(pcm, m, pos));
+    }
+    cursor = pos+edge;
+  }
+  append(pcm.subarray(2*cursor, 2*(start+SPAN)));
+  const padded = array((436+46)*2);
+  for (const [center, pos] of centers) {
+    const begin = (center-218)*2;
+    padded.set(out.subarray(begin, begin+872), 46);
+    for (let i = 0; i < 872; i++) out[begin+i] -= damp[i>>1]*fir(padded,i,2,ringing);
+    const dl = pcm[2*pos]-pcm[2*pos-2], dr = pcm[2*pos+1]-pcm[2*pos-1];
+    reduceRinging(out, center-HALF, (dl*dl+dr*dr)/2);
+  }
+  return out;
 }
 
-function repeated(m, c, offset) {
-  const r = similarity(m, c-400, c+48, 364);
-  if (r < 0.66) return false;
-  const slope = similarity(m, c-400, c+48, 364, true);
-  if (offset < -960) return (r > 0.975 && slope > 0.55) || (r > 0.85 && slope > 0.87);
-  return (r > 0.956 && slope > 0.2) || (r > 0.78 && slope > 0.72);
+function quietJoin(y) {
+  const total = array(SPAN+1);
+  let energy = 0, cost = Infinity, at = 0;
+  for (let i = 0; i < y.length; i++) energy += y[i]*y[i];
+  for (let i = 0; i < SPAN; i++) {
+    const a = i*2;
+    total[i+1] = total[i] + ((y[a]-y[a+1024])**2 + (y[a+1]-y[a+1025])**2);
+    if (i < 319) continue;
+    const v = total[i+1]-total[i-319];
+    if (v < cost) { cost = v; at = i-319; }
+  }
+  if (cost > 0.12*320*energy/(y.length/2)) return null;
+  y.set(mix(y, at, at+512, 320), 2*at);
+  y.copyWithin(2*(at+320), 2*(at+832));
+  return y.subarray(0, 2*SPAN);
 }
 
 export class Filter {
@@ -231,95 +215,99 @@ export class Filter {
   history = new Float32Array(0);
   start = 0;
   read = 0;
-  next = null;
-  offset = 0;
+  phase = null;
+  active = false;
+  misses = 0;
   gaps = 0;
   repeats = 0;
-  active = false;
+  joins = 0;
 
-  // One interleaved MP3 frame per call. Keep two periods of left context
-  // and reserve 352 frames before each possible edit in the output.
-  push(frame, enabled = true) {
-    const base = this.start;
-    const phase = this.tracker.feed(frame, base + this.history.length/2);
-    this.active = enabled && phase !== null;
+  group(pcm, m, start) {
+    let best = 0, score = -Infinity;
+    for (let k = 0; k < COUNT; k++) {
+      const s = evidence(m, start+k*PERIOD);
+      if (s > score) { best = k; score = s; }
+    }
+    if (score >= 0.36) {
+      this.misses = 0;
+      this.repeats++;
+      this.gaps += COUNT-1;
+      return render(pcm, m, start, best);
+    }
+    this.misses++;
+    const jumps = [];
+    for (let k = 0; k < COUNT; k++) {
+      if (jump(pcm,start+k*PERIOD)) jumps.push(k);
+    }
+    if (jumps.length >= 3) {
+      const joined = quietJoin(render(pcm, m, start, COUNT));
+      if (joined) {
+        this.joins++;
+        this.gaps += COUNT;
+        return joined;
+      }
+    }
+    const result = Float64Array.from(pcm.subarray(2*start,2*(start+SPAN)));
+    for (const k of jumps) repairJump(result, k*PERIOD+HALF);
+    return result;
+  }
+
+  push(frame, enabled = true, final = false) {
+    const pos = this.start + this.history.length/2;
+    const phase = final ? this.phase : this.tracker.feed(frame, pos);
     const pcm = new Float32Array(this.history.length + frame.length);
     pcm.set(this.history);
     pcm.set(frame, this.history.length);
     const end = pcm.length/2;
-    const out = new Float32Array(pcm.length*2);
-    let read = this.read - base, written = 0;
-    function copy(stop) {
-      if (stop <= read) return;
-      out.set(pcm.subarray(2*read, 2*stop), written*2);
-      written += stop - read;
-      read = stop;
+    let read = this.read;
+    if (!enabled || phase === null) {
+      this.phase = null;
+      this.active = false;
+      read = Math.max(read, end - (enabled ? 4*SPAN : 0));
+    } else if (this.phase !== phase) {
+      this.phase = phase;
+      this.active = false;
     }
-    const crossfade = (a, b, n) => {
-      copy(a);
-      for (let i = 0; i < n; i++) {
-        const w = fade(i, n);
-        for (let ch = 0; ch < 2; ch++) {
-          out[written*2+ch] = pcm[(a+i)*2+ch]*(1-w) + pcm[(b+i)*2+ch]*w;
-        }
-        written++;
-      }
-      read = b+n;
-      this.offset += a-b;
-    };
 
-    if (!this.active) {
-      this.next = null;
-      copy(end);
-    } else {
-      const m = array(end);
-      for (let i = 0; i < end; i++) m[i] = (pcm[i*2] + pcm[i*2+1])/2;
-      if (this.next === null || grid(this.next - phase)) {
-        const first = Math.max(base + PERIOD, this.read + 352);
-        this.next = first + grid(phase - first);
+    // Only construct the mono analysis signal when there is enough context.
+    let m, out;
+    while (enabled && phase !== null) {
+      if (!this.active) read += grid(phase-1-HALF-this.start-read);
+      const required = this.active ? SPAN+(final ? 0 : LOOK) : 4*SPAN;
+      if (read+required > end) break;
+      if (!m) {
+        m = array(end);
+        for (let i = 0; i < end; i++) m[i] = (pcm[i*2]+pcm[i*2+1])/2;
       }
-      while (this.next + PERIOD <= base + end) {
-        const c = this.next - base;
-        this.next += PERIOD;
-        if (peakLevel(pcm, c-352, c+608) < 0.002) {
-          crossfade(c-48, c-48 + clamp(this.offset, -256, 256), 96);
+      if (!this.active) {
+        const offset = findStart(pcm,m,read);
+        if (offset === null) {
+          read += SPAN;
           continue;
         }
-        if (this.offset >= -1600 && repeated(m, c, this.offset)) {
-          crossfade(c-320, c+128, 192);
-          this.repeats++;
-        } else {
-          copy(c-16);
-          bridge(pcm, m, c, out, written);
-          written += WIDTH;
-          read = c+16;
-          this.offset += 64;
-          this.gaps++;
-        }
-        // Pay back accumulated duration changes in quiet or similar regions.
-        const quiet = peakLevel(pcm, c+96, c+608) < 0.003;
-        const drift = Math.abs(this.offset);
-        if ((quiet && drift >= 64) || drift > 960) {
-          const s = Math.max(read, c+96), maxLag = c+608-s-144;
-          let d = Math.min(maxLag, drift), best = -Infinity;
-          if (!quiet) {
-            for (let lag = 128; lag <= Math.min(384, maxLag); lag++) {
-              const score = similarity(m, s, s+lag, 144);
-              if (score > best) { best = score; d = lag; }
-            }
-          }
-          if (quiet || best > 0.72 || drift > 1600) {
-            if (this.offset < 0) crossfade(s+d, s, 144);
-            else crossfade(s, s+d, 144);
-          }
-        }
+        read += offset*PERIOD;
+        this.active = true;
+        this.misses = 0;
       }
-      copy(Math.min(end, this.next - base - 352));
+      out ??= pcm.slice(this.read*2);
+      out.set(this.group(pcm,m,read), (read-this.read)*2);
+      read += SPAN;
+      if (this.misses >= 3) this.active = false;
     }
-    this.read = base + read;
-    const discard = Math.max(0, read - 2*PERIOD);
-    this.history = pcm.slice(2*discard);
+    if (final) {
+      read = end;
+      this.active = false;
+    }
+    read = Math.min(end,read);
+    const discard = Math.max(0,read-LOOK);
     this.start += discard;
-    return out.slice(0, written*2);
+    this.history = pcm.slice(2*discard);
+    const emitted = out ? out.slice(0,2*(read-this.read)) : pcm.slice(2*this.read,2*read);
+    this.read = read-discard;
+    return emitted;
+  }
+
+  finish() {
+    return this.push(new Float32Array(0), true, true);
   }
 }

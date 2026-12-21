@@ -35,11 +35,11 @@ def repeated(left, right, offset=0):
     return (r > 0.956 and slope > 0.2) or (r > 0.78 and slope > 0.72)
 
 
-def predict(left, right):
+def predict(left, right, width=WIDTH):
     # Find another interval matching BOTH shoulders of the missing span.
     w = 96
     ref = np.concatenate((left[-w:], right[:w])).mean(1)
-    length = 2 * w + WIDTH
+    length = 2 * w + width
 
     def search(x):
         m = x.mean(1)
@@ -56,7 +56,7 @@ def predict(left, right):
             )
         )
         k = np.argmax(score)
-        return x[k + w : k + w + WIDTH], score[k]
+        return x[k + w : k + w + width], score[k]
 
     a, ra = search(left)
     b, rb = search(right)

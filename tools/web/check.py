@@ -1,5 +1,6 @@
-"""Compare the browser filter to v3 on identical 48 kHz stereo frames."""
+"""Compare the browser filter to v4.1 on identical 48 kHz stereo frames."""
 from pathlib import Path
+import json
 import subprocess
 import sys
 
@@ -8,7 +9,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from streamfix_player.decoder import decode
-from streamfix_player.engine import RestoreProcessor
+from streamfix_player.engine import CycleProcessor
 
 RUN = """
 import fs from 'node:fs';
@@ -20,22 +21,27 @@ for (let i = 0; i < pcm.length; i += 2304) {
     const out = processor.push(pcm.subarray(i, i + 2304));
     process.stdout.write(Buffer.from(out.buffer));
 }
+process.stdout.write(Buffer.from(processor.finish().buffer));
+console.error(JSON.stringify([processor.gaps,processor.repeats,processor.joins]));
 """
 
 
 def compare(name, pcm):
-    player = RestoreProcessor()
+    player = CycleProcessor()
     expected = np.concatenate([
         player.push(pcm[i:i+1152]) for i in range(0, len(pcm), 1152)
-    ])
+    ] + [player.finish()])
     result = subprocess.run(
         ["node", "--input-type=module", "-e", RUN], cwd=ROOT, check=True,
-        input=pcm.tobytes(), stdout=subprocess.PIPE,
+        input=pcm.tobytes(), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
     actual = np.frombuffer(result.stdout, dtype=np.float32).reshape(-1, 2)
+    np.testing.assert_equal(actual.shape, pcm.shape)
+    counts = [player.sp.n_gap, player.sp.n_repeat, player.sp.n_join]
+    np.testing.assert_equal(json.loads(result.stderr), counts)
     np.testing.assert_allclose(actual, expected, rtol=0, atol=1e-6)
     print(name, len(actual), "samples/channel,", player.sp.n_gap, "gaps,",
-          player.sp.n_repeat, "repeats, max error", np.max(abs(actual-expected)))
+          player.sp.n_repeat, "repeats,", player.sp.n_join, "joins, max error", np.max(abs(actual-expected)))
     return player.sp
 
 

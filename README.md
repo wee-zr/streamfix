@@ -2,11 +2,11 @@
 
 **[▶ Jetzt im Browser hören](https://wee-zr.github.io/streamfix/)**
 
-Öffne den Player auf dem Smartphone oder Computer und tippe auf **Live hören**. Der v3-Filter läuft direkt auf deinem Gerät. Auf dem iPhone bleibt Safari am besten im Vordergrund. [Mehr zum Webplayer](WEB.md)
+Öffne den Player auf dem Smartphone oder Computer und tippe auf **Live hören**. Der v4.1-Filter läuft direkt auf deinem Gerät. Auf dem iPhone bleibt Safari am besten im Vordergrund. [Mehr zum Webplayer](WEB.md)
 
 streamfix ist ein unabhängiger Player für den **Freak-Show-Livestream der Metaebene**. Er reduziert das regelmäßige Knarzen auf den Stimmen direkt beim Hören. Sobald er das typische 20-ms-Raster erkennt, schaltet sich der Filter automatisch zu. Die Verarbeitung läuft lokal auf deinem Rechner.
 
-**[streamfix 3.0.1 herunterladen (ZIP)](https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1.zip)** · [Alle Downloads und Prüfsummen](https://github.com/wee-zr/streamfix/releases/tag/v3.0.1)
+**[streamfix 4.1.0 herunterladen (ZIP)](https://github.com/wee-zr/streamfix/releases/download/v4.1.0/streamfix-4.1.0.zip)** · [Alle Downloads und Prüfsummen](https://github.com/wee-zr/streamfix/releases/tag/v4.1.0)
 
 Du hast streamfix schon installiert? [Zur Update-Anleitung](#update)
 
@@ -31,7 +31,7 @@ Mit `streamfix --device AirPods` legst du die Ausgabe auf die verbundenen AirPod
 Mit [pipx](https://pipx.pypa.io/) kannst du streamfix direkt von GitHub installieren.
 
 ```sh
-pipx install https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1-py3-none-any.whl
+pipx install https://github.com/wee-zr/streamfix/releases/download/v4.1.0/streamfix-4.1.0-py3-none-any.whl
 streamfix
 ```
 
@@ -59,9 +59,9 @@ Beende den laufenden Player mit **Ctrl+C**. Wähle dann den Weg, den du bei der 
 
 ### ZIP und Start.command auf dem Mac
 
-1. [streamfix 3.0.1 herunterladen](https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1.zip) und in einen **neuen Ordner** entpacken. Die bisherige Version bleibt dabei erhalten.
+1. [streamfix 4.1.0 herunterladen](https://github.com/wee-zr/streamfix/releases/download/v4.1.0/streamfix-4.1.0.zip) und in einen **neuen Ordner** entpacken. Die bisherige Version bleibt dabei erhalten.
 2. Öffne `Start.command` **im neuen Ordner**. Beim ersten Start werden die benötigten Pakete dort eingerichtet. Verwende künftig diesen Starter und aktualisiere gegebenenfalls deinen Finder-Alias.
-3. Zum Prüfen öffne das Terminal im neuen Ordner und führe `sh Start.command --version` aus. Die Ausgabe sollte `streamfix 3.0.1` lauten.
+3. Zum Prüfen öffne das Terminal im neuen Ordner und führe `sh Start.command --version` aus. Die Ausgabe sollte `streamfix 4.1.0` lauten.
 
 Falls du Aufnahmen im alten Ordner gespeichert hast, sichere sie vor dem Löschen des Ordners.
 
@@ -70,7 +70,7 @@ Falls du Aufnahmen im alten Ordner gespeichert hast, sichere sie vor dem Lösche
 Ersetze das bisherige Paket mit dem neuen Wheel und prüfe die Version.
 
 ```sh
-pipx install --force https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1-py3-none-any.whl
+pipx install --force https://github.com/wee-zr/streamfix/releases/download/v4.1.0/streamfix-4.1.0-py3-none-any.whl
 streamfix --version
 ```
 
@@ -79,14 +79,14 @@ streamfix --version
 Führe diese Befehle im Ordner deiner bisherigen Installation aus. Unter macOS oder Linux geht das so.
 
 ```sh
-.venv/bin/python -m pip install --upgrade https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1-py3-none-any.whl
+.venv/bin/python -m pip install --upgrade https://github.com/wee-zr/streamfix/releases/download/v4.1.0/streamfix-4.1.0-py3-none-any.whl
 .venv/bin/streamfix --version
 ```
 
 Unter Windows in PowerShell
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install --upgrade https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install --upgrade https://github.com/wee-zr/streamfix/releases/download/v4.1.0/streamfix-4.1.0-py3-none-any.whl
 .\.venv\Scripts\streamfix.exe --version
 ```
 
@@ -120,7 +120,9 @@ Aufnahmen sind Stereo-WAV-Dateien mit 48 kHz und 16 Bit. Aufgezeichnet wird der 
 
 ## Wie die Reparatur funktioniert
 
-Das Verfahren ist auf einen speziellen Fehler im Stream zugeschnitten. An den Grenzen von 960-Sample-Blöcken fehlen oft etwa 64 Samples oder Teile des vorherigen Blocks wiederholen sich. Der Standardfilter v3 rekonstruiert kurze Lücken aus beiden Nachbarstücken und überblendet erkannte Wiederholungen. Die älteren Verfahren stehen mit `--v2` und `--simple` zum Vergleich bereit.
+Der Filter ist auf einen speziellen Fehler im Stream zugeschnitten. An den Grenzen von 960-Sample-Blöcken fehlen oft etwa 64 Samples oder Teile des vorherigen Blocks wiederholen sich. Der v4.1-Filter betrachtet acht Übergänge gemeinsam. Er sucht die wahrscheinlichste Wiederholung und rekonstruiert die Lücken aus beiden Nachbarstücken. So bleibt die Länge jedes Abschnitts erhalten. Für die Erkennung puffert er bis zu 640 ms, danach für die Reparatur rund 170 ms.
+
+Bei starken Sprüngen dämpft v4.1 zusätzlich kurze Störgeräusche rund um die Lücke. Im Terminal kannst du mit `--v4` die Variante ohne diese zusätzliche Dämpfung hören. Mit `--v3` hörst du den Filter aus 3.0.1. Die älteren Verfahren stehen mit `--v2` und `--simple` zum Vergleich bereit.
 
 Wenn du einen Fehler melden möchtest, öffne ein [Issue](https://github.com/wee-zr/streamfix/issues) mit Betriebssystem, Python-Version, Ausgabe von `streamfix --version` und einer kurzen Beschreibung. Entferne persönliche Pfade und private Stream-URLs aus Protokollen.
 

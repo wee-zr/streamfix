@@ -71,6 +71,14 @@ def parse_args(argv):
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
+        "--v4",
+        action="store_true",
+        help="Filter v4 ohne zusätzliche Dämpfung verwenden",
+    )
+    mode.add_argument(
+        "--v3", action="store_true", help="Bisherigen Filter aus 3.0.1 verwenden"
+    )
+    mode.add_argument(
         "--v2", action="store_true", help="Älteren tonhöhensynchronen Filter verwenden"
     )
     mode.add_argument("--simple", action="store_true", help="Nur Klicks entfernen (v1)")
@@ -168,7 +176,13 @@ def recording(path, stack):
 
 def run(args, controls, stack):
     import numpy as np
-    from .engine import RestoreProcessor, SpliceProcessor, SimpleProcessor, PREFILL_S
+    from .engine import (
+        CycleProcessor,
+        RestoreProcessor,
+        SpliceProcessor,
+        SimpleProcessor,
+        PREFILL_S,
+    )
 
     if controls.stopped:
         return 0
@@ -181,13 +195,17 @@ def run(args, controls, stack):
         return 0
     rec = recording(args.record, stack)
     controls.recorded = rec is not None
-    proc = (
-        SimpleProcessor(args.lo, args.hi)
-        if args.simple
-        else (SpliceProcessor() if args.v2 else RestoreProcessor())
-    )
+    if args.simple:
+        proc, mode = SimpleProcessor(args.lo, args.hi), "v1"
+    elif args.v2:
+        proc, mode = SpliceProcessor(), "v2"
+    elif args.v3:
+        proc, mode = RestoreProcessor(), "v3"
+    elif args.v4:
+        proc, mode = CycleProcessor(refine=False), "v4"
+    else:
+        proc, mode = CycleProcessor(), "v4.1"
     proc.enabled = not args.off
-    mode = "v1" if args.simple else "v2" if args.v2 else "v3"
     name = (
         "Metaebene live"
         if args.url == DEFAULT_URL

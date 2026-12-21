@@ -2,7 +2,7 @@
 
 **[▶ Jetzt im Browser hören](https://wee-zr.github.io/streamfix/)**
 
-Tippe auf **Live hören**. Der Browser ruft den [Originalstream](https://stream-master.studio-link.de/metaebene.mp3) direkt bei Studio Link ab und repariert ihn mit dem v3-Filter aus streamfix 3.0.1. GitHub Pages liefert die Player-Dateien. Der Webplayer zeichnet kein Audio auf und lädt keine externen Skripte.
+Tippe auf **Live hören**. Der Browser ruft den [Originalstream](https://stream-master.studio-link.de/metaebene.mp3) direkt bei Studio Link ab und repariert ihn mit dem v4.1-Filter aus streamfix 4.1.0. GitHub Pages liefert die Player-Dateien. Der Webplayer zeichnet kein Audio auf und lädt keine externen Skripte.
 
 ## Beim Hören
 
@@ -26,4 +26,4 @@ Der [Pages-Workflow](.github/workflows/pages.yml) veröffentlicht den Inhalt von
 
 Der Webplayer ist eigenständig. `web/decoder.wasm` ist bereits kompiliert. Der Quellcode des Decoders liegt unter [tools/web](tools/web/), einschließlich [minimp3](https://github.com/lieff/minimp3) unter CC0. Zum Neubauen mit Clang und wasm-ld im Suchpfad dient `sh tools/web/build.sh`.
 
-Zum Filtervergleich mit Node.js 22.7+ und installierter Python-Umgebung dient `.venv/bin/python tools/web/check.py`. Als weitere Argumente sind lokale MP3-Dateien möglich. Der Test vergleicht die laufende Ausgabe ohne abschließendes Leeren des Puffers auf identischen PCM-Eingangsdaten.
+Zum Filtervergleich mit Node.js 22.7+ und installierter Python-Umgebung dient `.venv/bin/python tools/web/check.py`. Als weitere Argumente sind lokale MP3-Dateien möglich. Der Test vergleicht die vollständige Ausgabe beider Filter auf identischen PCM-Eingangsdaten einschließlich der letzten gepufferten Samples. Zusätzlich prüft er die Dauer und die Anzahl der Reparaturen. Mit `node --test tools/web/filter.test.mjs` lassen sich die Webtests ohne Python starten.

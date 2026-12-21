@@ -3,6 +3,7 @@ const toggle = document.querySelector('#filter');
 const state = document.querySelector('#state');
 const canvas = document.querySelector('canvas');
 const pen = canvas.getContext('2d');
+const ink = getComputedStyle(canvas).getPropertyValue('--ink').trim();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let context, worker, analyser, watchdog, retry, nextTime = 0;
 let animation, lastDraw = 0;
@@ -26,7 +27,7 @@ function draw(now = 0) {
   if (live) analyser.getFloatTimeDomainData(waveform);
   pen.lineWidth = 3;
   pen.lineCap = 'round';
-  pen.strokeStyle = '#17211b';
+  pen.strokeStyle = ink;
   pen.beginPath();
   const bars = Math.ceil(w/6);
   for (let i = 0; i < bars; i++) {
