@@ -34,7 +34,8 @@ if not pathlib.Path("web/index.html").is_file():
 with ThreadingHTTPServer((address(), 0), partial(Player, directory="web")) as server:
     host, port = server.server_address
     print("\nAm iPhone im selben WLAN in Safari öffnen und auf „Live hören“ tippen.\n")
-    print(f"    http://{host}:{port}/\n")
+    print(f"    v3          http://{host}:{port}/")
+    print(f"    Test v4.1   http://{host}:{port}/test/\n")
     print("Nur im vertrauten WLAN verwenden. Ctrl+C beendet die Freigabe.\n", flush=True)
     try:
         server.serve_forever()

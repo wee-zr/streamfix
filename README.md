@@ -2,7 +2,7 @@
 
 **[▶ Jetzt im Browser hören](https://wee-zr.github.io/streamfix/)**
 
-Öffne den Player auf dem Smartphone oder Computer und tippe auf **Live hören**. Der v4.1-Filter läuft direkt auf deinem Gerät. Auf dem iPhone bleibt Safari am besten im Vordergrund. [Mehr zum Webplayer](https://github.com/wee-zr/streamfix/blob/main/WEB.md)
+Öffne den Player auf dem Smartphone oder Computer und tippe auf **Live hören**. Die Hauptseite verwendet den v3-Filter. Auf der [Testseite für v4.1](https://wee-zr.github.io/streamfix/test/) kannst du den neuen Filter mit einem größeren Wiedergabepuffer ausprobieren. Auf dem iPhone bleibt Safari am besten im Vordergrund. [Mehr zum Webplayer](https://github.com/wee-zr/streamfix/blob/main/WEB.md)
 
 streamfix ist ein unabhängiger Player für den **Freak-Show-Livestream der Metaebene**. Er reduziert das regelmäßige Knarzen auf den Stimmen direkt beim Hören. Sobald er das typische 20-ms-Raster erkennt, schaltet sich der Filter automatisch zu. Die Verarbeitung läuft lokal auf deinem Rechner.
 
@@ -120,7 +120,7 @@ Aufnahmen sind Stereo-WAV-Dateien mit 48 kHz und 16 Bit. Aufgezeichnet wird der 
 
 ## Wie die Reparatur funktioniert
 
-Der Filter ist auf einen speziellen Fehler im Stream zugeschnitten. An den Grenzen von 960-Sample-Blöcken fehlen oft etwa 64 Samples oder Teile des vorherigen Blocks wiederholen sich. Der v4.1-Filter betrachtet acht Übergänge gemeinsam. Er sucht die wahrscheinlichste Wiederholung und rekonstruiert die Lücken aus beiden Nachbarstücken. So bleibt die Länge jedes Abschnitts erhalten. Für die Erkennung puffert er bis zu 640 ms, danach für die Reparatur rund 170 ms.
+Der Filter ist auf einen speziellen Fehler im Stream zugeschnitten. An den Grenzen von 960-Sample-Blöcken fehlen oft etwa 64 Samples oder Teile des vorherigen Blocks wiederholen sich. Der v4.1-Filter im Python-Player und auf der Testseite betrachtet acht Übergänge gemeinsam. Er sucht die wahrscheinlichste Wiederholung und rekonstruiert die Lücken aus beiden Nachbarstücken. So bleibt die Länge jedes Abschnitts erhalten. Für die Erkennung puffert er bis zu 640 ms, danach für die Reparatur rund 170 ms.
 
 Bei starken Sprüngen dämpft v4.1 zusätzlich kurze Störgeräusche rund um die Lücke. Im Terminal kannst du mit `--v4` die Variante ohne diese zusätzliche Dämpfung hören. Mit `--v3` hörst du den Filter aus 3.0.1. Die älteren Verfahren stehen mit `--v2` und `--simple` zum Vergleich bereit.
 
