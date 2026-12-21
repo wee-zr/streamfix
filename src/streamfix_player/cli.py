@@ -13,6 +13,7 @@ import wave
 
 from . import __version__
 from .decoder import SR, source
+from .routing import OutputRoute
 
 DEFAULT_URL = "https://stream-master.studio-link.de/metaebene.mp3"
 
@@ -55,7 +56,9 @@ def parse_args(argv):
         help="Mit --record ohne Tonausgabe aufnehmen",
     )
     parser.add_argument(
-        "--device", metavar="GERÄT", help="Ausgabegerät per Nummer oder Name auswählen"
+        "--device",
+        metavar="GERÄT",
+        help="Ausgabe fest an ein Gerät binden (Nummer oder Name, z. B. AirPods)",
     )
     parser.add_argument(
         "--list-devices", action="store_true", help="Verfügbare Ausgabegeräte anzeigen"
@@ -141,7 +144,7 @@ def open_output(args, stack):
         )
         player = Player(device)
         stack.callback(player.close)
-        return player
+        return OutputRoute(player, device, info)
     except (sd.PortAudioError, ValueError, OSError) as exc:
         raise RuntimeError(
             f"Audioausgabe nicht möglich. Geräte mit --list-devices prüfen. ({exc})"
@@ -172,7 +175,8 @@ def run(args, controls, stack):
     remote = "://" in args.url
     if not remote and not args.list_devices and not Path(args.url).is_file():
         raise RuntimeError(f"Datei nicht gefunden: {args.url}")
-    player = open_output(args, stack)
+    route = open_output(args, stack)
+    player = route.player if route else None
     if args.list_devices or controls.stopped:
         return 0
     rec = recording(args.record, stack)
@@ -204,6 +208,8 @@ def run(args, controls, stack):
             rec.writeframes((np.clip(y, -1, 1) * 32767).astype("<i2").tobytes())
 
     def poll():
+        if route and not controls.stopped:
+            route.poll()
         if not controls.stopped and controls.toggle():
             proc.enabled = not proc.enabled
             info("Filter eingeschaltet." if proc.enabled else "Filter ausgeschaltet.")

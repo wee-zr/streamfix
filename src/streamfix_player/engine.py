@@ -118,8 +118,6 @@ class RestoreProcessor(SpliceProcessor):
 
 class Player:
     def __init__(self, device):
-        import sounddevice as sd
-
         self.q = np.zeros((0, 2), np.float32)
         self.lock = threading.Lock()
         self.playing = False
@@ -128,7 +126,14 @@ class Player:
         self.hardware_under = 0
         self.fading_in = False
         self.ramp = np.linspace(0, 1, FADE, dtype=np.float32)[:, None]
-        self.stream = sd.OutputStream(
+        self.stream = None
+        self.start(device)
+
+    def start(self, device):
+        """Open an output without discarding queued audio or resetting the filter."""
+        import sounddevice as sd
+
+        stream = sd.OutputStream(
             samplerate=SR,
             channels=2,
             dtype="float32",
@@ -137,16 +142,20 @@ class Player:
             callback=self.cb,
         )
         try:
-            self.stream.start()
+            self.fading_in = True
+            stream.start()
         except BaseException:
-            self.stream.close()
+            stream.close()
             raise
+        self.stream = stream
 
     def close(self):
-        try:
-            self.stream.abort()
-        finally:
-            self.stream.close()
+        stream, self.stream = self.stream, None
+        if stream is not None:
+            try:
+                stream.abort()
+            finally:
+                stream.close()
 
     def drain(self, stopped):
         """Play the last part of a finite input, even if shorter than prefill."""
@@ -155,7 +164,7 @@ class Player:
             self.draining = True
         while self.buffered() and not stopped():
             time.sleep(0.02)
-        if not stopped():
+        if not stopped() and self.stream is not None:
             self.stream.stop()
 
     def cb(self, outdata, frames, t, status):

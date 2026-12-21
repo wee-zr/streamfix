@@ -2,7 +2,7 @@
 
 streamfix ist ein unabhängiger Player für den **Freak-Show-Livestream der Metaebene**. Er reduziert das regelmäßige Knarzen auf den Stimmen direkt beim Hören. Sobald er das typische 20-ms-Raster erkennt, schaltet sich der Filter automatisch zu. Die Verarbeitung läuft lokal auf deinem Rechner.
 
-**[streamfix 3.0.0 herunterladen (ZIP)](https://github.com/wee-zr/streamfix/releases/download/v3.0.0/streamfix-3.0.0.zip)** · [Alle Downloads und Prüfsummen](https://github.com/wee-zr/streamfix/releases/tag/v3.0.0)
+**[streamfix 3.0.1 herunterladen (ZIP)](https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1.zip)** · [Alle Downloads und Prüfsummen](https://github.com/wee-zr/streamfix/releases/tag/v3.0.1)
 
 ## Schnellstart auf dem Mac
 
@@ -14,12 +14,18 @@ Falls du das Terminal bevorzugst, öffne es im entpackten Ordner und starte dort
 
 **Ctrl+C** beendet den Player und schließt laufende Aufnahmen ab. Auf dem Mac ist das die Taste **control** zusammen mit **C**. **Enter** schaltet zwischen Filter und Original um. Wegen des Wiedergabepuffers hörst du den Wechsel einige Sekunden später.
 
+## AirPods und andere Audioausgänge auf dem Mac
+
+Starte streamfix **ohne `--device`**, damit der Ton dem macOS-Standardausgang folgt. Wähle im Kontrollzentrum unter „Ton“ die AirPods, die Mac-Lautsprecher oder einen anderen Ausgang. Der Player zeigt das aktive Gerät im Terminal an. Beim Wechsel kann es eine kurze Pause geben. Wechselt macOS beim Trennen der AirPods zurück auf die Lautsprecher, hörst du den Stream dort weiter.
+
+Mit `streamfix --device AirPods` legst du die Ausgabe auf die verbundenen AirPods fest. Bei mehreren Treffern verwende die Gerätenummer aus `streamfix --list-devices`. Bei fester Auswahl musst du den Player nach dem Trennen und erneuten Verbinden gegebenenfalls neu starten.
+
 ## Als Terminalbefehl installieren
 
 Mit [pipx](https://pipx.pypa.io/) kannst du streamfix direkt von GitHub installieren.
 
 ```sh
-pipx install https://github.com/wee-zr/streamfix/releases/download/v3.0.0/streamfix-3.0.0-py3-none-any.whl
+pipx install https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1-py3-none-any.whl
 streamfix
 ```
 
