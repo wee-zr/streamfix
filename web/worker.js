@@ -1,5 +1,5 @@
 import { Decoder } from './decoder.js';
-import { Filter } from './filter.js';
+import { Filter } from './filter-v3.js';
 
 const url = 'https://stream-master.studio-link.de/metaebene.mp3';
 let enabled = true;

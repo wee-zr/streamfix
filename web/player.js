@@ -82,7 +82,7 @@ function reconnect() {
 
 function connect() {
   status('Verbinde …');
-  const current = new Worker('./worker.js', { type: 'module' });
+  const current = new Worker('./worker.js?v=3-yellow', { type: 'module' });
   worker = current;
   watchdog = setTimeout(reconnect, 12000);
   current.onerror = () => {
