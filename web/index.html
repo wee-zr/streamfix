@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111514">
+  <title>streamfix · Freak Show</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="player.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 15v4M9 10v12M15 4v24M21 13v6M27 8v16"/>
+      </svg>
+      streamfix
+    </header>
+    <section aria-label="Player">
+      <div class="art">
+        <div class="tag"><span>Metaebene</span><span>Livestream</span></div>
+        <h1>Freak Show</h1>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <div class="controls">
+        <button id="play" disabled>Live hören</button>
+        <div class="mode">
+          <div>
+            <label for="filter">Knarzfilter v3</label>
+            <div id="state" role="status">Bereit</div>
+          </div>
+          <input type="checkbox" role="switch" id="filter" checked>
+        </div>
+      </div>
+    </section>
+    <p>Der Filter läuft auf deinem Gerät. Lass Safari zum Hören im Vordergrund.</p>
+    <a href="https://stream-master.studio-link.de/metaebene.mp3" rel="noreferrer">Originalstream öffnen ↗</a>
+    <noscript>Für den Filter ist JavaScript erforderlich.</noscript>
+  </main>
+</body>
+</html>

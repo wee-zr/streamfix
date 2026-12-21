@@ -1,5 +1,9 @@
 # streamfix
 
+**[▶ Jetzt im Browser hören](https://wee-zr.github.io/streamfix/)**
+
+Öffne den Player auf dem Smartphone oder Computer und tippe auf **Live hören**. Der v3-Filter läuft direkt auf deinem Gerät. Auf dem iPhone bleibt Safari am besten im Vordergrund. [Mehr zum Webplayer](WEB.md)
+
 streamfix ist ein unabhängiger Player für den **Freak-Show-Livestream der Metaebene**. Er reduziert das regelmäßige Knarzen auf den Stimmen direkt beim Hören. Sobald er das typische 20-ms-Raster erkennt, schaltet sich der Filter automatisch zu. Die Verarbeitung läuft lokal auf deinem Rechner.
 
 **[streamfix 3.0.1 herunterladen (ZIP)](https://github.com/wee-zr/streamfix/releases/download/v3.0.1/streamfix-3.0.1.zip)** · [Alle Downloads und Prüfsummen](https://github.com/wee-zr/streamfix/releases/tag/v3.0.1)
