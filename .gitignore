@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.wav
+*.mp3
+dist/
+build/
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+.DS_Store
+research/
+HANDOVER.md

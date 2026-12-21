@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "streamfix"
+dynamic = ["version"]
+description = "Live-Player gegen das periodische Knarzen im Metaebene-Stream"
+readme = "README.md"
+license = "MIT-0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["av>=14", "numpy>=1.24", "scipy>=1.11", "sounddevice>=0.5"]
+
+[project.urls]
+Repository = "https://github.com/wee-zr/streamfix"
+Issues = "https://github.com/wee-zr/streamfix/issues"
+Releases = "https://github.com/wee-zr/streamfix/releases"
+
+[project.scripts]
+streamfix = "streamfix_player.cli:main"
+
+[tool.hatch.version]
+path = "src/streamfix_player/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/streamfix_player"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/streamfix_player", "README.md", "pyproject.toml", "LICENSE", "tests", "streamfix.py", "Start.command"]
