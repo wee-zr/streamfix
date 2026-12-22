@@ -6,6 +6,8 @@
 
 streamfix ist ein unabhängiger Player für den **Freak-Show-Livestream der Metaebene**. Er reduziert das regelmäßige Knarzen auf den Stimmen direkt beim Hören. Sobald er das typische 20-ms-Raster erkennt, schaltet sich der Filter automatisch zu. Die Verarbeitung läuft lokal auf deinem Rechner.
 
+**[Knarzen im Livestream – Beobachtungen und Messwerte](https://github.com/wee-zr/streamfix/blob/main/PROBLEM.md)**
+
 **[streamfix 4.1.0 herunterladen (ZIP)](https://github.com/wee-zr/streamfix/releases/download/v4.1.0/streamfix-4.1.0.zip)** · [Alle Downloads und Prüfsummen](https://github.com/wee-zr/streamfix/releases/tag/v4.1.0)
 
 Du hast streamfix schon installiert? [Zur Update-Anleitung](#update)
